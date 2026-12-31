@@ -71,7 +71,7 @@ async function saveLead(args) {
   }
 }
 
-const MODELS = [...new Set([MODEL, "gemini-3.5-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"])];
+const MODELS = [...new Set([MODEL, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.7-flash", "gemini-3.8-flash"])];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function callModel(model, contents) {
@@ -84,7 +84,7 @@ async function callModel(model, contents) {
       tools,
       generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
     }),
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(10000),
   });
 }
 
@@ -92,7 +92,7 @@ async function callModel(model, contents) {
 async function gemini(contents) {
   let last = "";
   for (const model of MODELS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const r = await callModel(model, contents);
         if (r.ok) {
@@ -100,7 +100,7 @@ async function gemini(contents) {
           return j?.candidates?.[0]?.content?.parts || [];
         }
         last = model + " " + r.status + " " + (await r.text().catch(() => "")).slice(0, 200);
-        if (r.status === 503 || r.status === 429) { await sleep(800); continue; }
+        if (r.status === 503 || r.status === 429) { await sleep(1200); continue; }
         break; // 400/403/404 etc: try next model
       } catch (e) {
         last = model + " " + (e && e.message);
