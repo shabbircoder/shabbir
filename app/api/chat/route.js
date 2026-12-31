@@ -1,7 +1,7 @@
 import { SYSTEM_PROMPT } from "../../../components/knowledge";
 
 export const runtime = "nodejs";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const BASE = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta";
@@ -71,8 +71,11 @@ async function saveLead(args) {
   }
 }
 
-async function gemini(contents) {
-  const r = await fetch(`${BASE}/models/${MODEL}:generateContent`, {
+const MODELS = [...new Set([MODEL, "gemini-3.5-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"])];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function callModel(model, contents) {
+  return fetch(`${BASE}/models/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
     body: JSON.stringify({
@@ -81,11 +84,30 @@ async function gemini(contents) {
       tools,
       generationConfig: { temperature: 0.4, maxOutputTokens: 700 },
     }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(12000),
   });
-  if (!r.ok) { const t = await r.text().catch(() => ""); throw new Error("gemini " + r.status + " " + t.slice(0, 250)); }
-  const j = await r.json();
-  return j?.candidates?.[0]?.content?.parts || [];
+}
+
+// Busy (503/429) models are retried once, then the next model is tried.
+async function gemini(contents) {
+  let last = "";
+  for (const model of MODELS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await callModel(model, contents);
+        if (r.ok) {
+          const j = await r.json();
+          return j?.candidates?.[0]?.content?.parts || [];
+        }
+        last = model + " " + r.status + " " + (await r.text().catch(() => "")).slice(0, 200);
+        if (r.status === 503 || r.status === 429) { await sleep(800); continue; }
+        break; // 400/403/404 etc: try next model
+      } catch (e) {
+        last = model + " " + (e && e.message);
+      }
+    }
+  }
+  throw new Error(last || "gemini failed");
 }
 
 export async function POST(req) {
