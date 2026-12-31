@@ -83,7 +83,7 @@ async function gemini(contents) {
     }),
     signal: AbortSignal.timeout(25000),
   });
-  if (!r.ok) throw new Error("gemini " + r.status);
+  if (!r.ok) { const t = await r.text().catch(() => ""); throw new Error("gemini " + r.status + " " + t.slice(0, 250)); }
   const j = await r.json();
   return j?.candidates?.[0]?.content?.parts || [];
 }
@@ -121,7 +121,9 @@ export async function POST(req) {
     }
     const reply = parts.filter((p) => p.text && !p.thought).map((p) => p.text).join("").trim();
     return Response.json({ reply: reply || "Sorry, I could not answer that. Please email shabbir12012003@gmail.com.", leadSaved });
-  } catch {
-    return Response.json({ reply: "Something went wrong on my side. Please try again, or email shabbir12012003@gmail.com." }, { status: 502 });
+  } catch (e) {
+    console.error("chat error:", e && e.message);
+    // TEMP DEBUG: remove the next line's [..] part once the chat works
+    return Response.json({ reply: "Something went wrong on my side. [" + String(e && e.message).slice(0, 300) + "]" }, { status: 502 });
   }
 }
