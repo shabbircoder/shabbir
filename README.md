@@ -3,11 +3,16 @@
 ```
 npm install
 npm run dev      # http://localhost:3000
-npm run build && npm start
 ```
 
-Deploy on Vercel: import the project (framework preset: Next.js, no settings to change) or run `vercel --prod`.
+Deploy on Vercel: push to GitHub (framework preset: Next.js).
 
-- Edit your details at the top of `components/initPortfolio.js` (EMAIL, PHONE) and in `components/markup.js`.
-- Styles: `app/globals.css`. SEO tags: `app/layout.js`.
-- No backend yet. The contact form opens the visitor's mail app.
+## Chat assistant (Gemini + Google Sheet)
+1. Get a free API key from Google AI Studio.
+2. Create a Google Sheet. Extensions > Apps Script, paste `apps-script/Code.gs`.
+   Project Settings > Script properties > add `SECRET` (a long random text).
+   Deploy > New deployment > Web app > Execute as: Me, Access: Anyone. Copy the Web app URL.
+3. In Vercel: Settings > Environment Variables, add `GEMINI_API_KEY`, `SHEET_WEBHOOK_URL`, `SHEET_SECRET` (same text as SECRET). Redeploy.
+4. Locally: copy `.env.example` to `.env.local` and fill it.
+
+Edit what the assistant knows in `components/knowledge.js`.
