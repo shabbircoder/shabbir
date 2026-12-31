@@ -145,7 +145,6 @@ export async function POST(req) {
     return Response.json({ reply: reply || "Sorry, I could not answer that. Please email shabbir12012003@gmail.com.", leadSaved });
   } catch (e) {
     console.error("chat error:", e && e.message);
-    // TEMP DEBUG: remove the next line's [..] part once the chat works
-    return Response.json({ reply: "Something went wrong on my side. [" + String(e && e.message).slice(0, 300) + "]" }, { status: 502 });
+    return Response.json({ reply: "Something went wrong on my side. Please try again, or email shabbir12012003@gmail.com." }, { status: 502 });
   }
 }
